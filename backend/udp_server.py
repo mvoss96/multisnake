@@ -15,6 +15,7 @@ import sys
 import time
 import uuid
 from dataclasses import dataclass
+from typing import cast
 
 from game import config
 from game import udp_protocol as up
@@ -95,8 +96,9 @@ class UdpServer(asyncio.DatagramProtocol):
     # --- asyncio-Schnittstelle ---------------------------------------------
 
     def connection_made(self, transport: asyncio.BaseTransport) -> None:
-        assert isinstance(transport, asyncio.DatagramTransport)
-        self.transport = transport
+        # cast statt isinstance: der UDP-Transport von uvloop (Uvicorn unter Linux) erbt nicht
+        # von asyncio.DatagramTransport, hat aber dieselbe Schnittstelle.
+        self.transport = cast(asyncio.DatagramTransport, transport)
 
     def datagram_received(self, data: bytes, addr: tuple[str | object, ...]) -> None:
         # Bei IPv6 hat addr vier Felder; Identität sind Host und Port.

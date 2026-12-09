@@ -5,6 +5,9 @@ services:
       dockerfile: Dockerfile
     ports:
       - "127.0.0.1:8000:8000"
+      # UDP-Zugang für Mikrocontroller-Clients (docs/udp-protocol.md). Direkt öffentlich,
+      # Caddy leitet kein UDP weiter.
+      - "${UDP_PORT:-47300}:${UDP_PORT:-47300}/udp"
     restart: unless-stopped
     environment:
       - ENABLE_DEBUG_COMMANDS=false
@@ -17,6 +20,11 @@ services:
       # Verbindung (Nachrichten/Sekunde). <=0 => aus.
       - MAX_WS_CONNECTIONS=${MAX_WS_CONNECTIONS:-100}
       - WS_MAX_MSGS_PER_SEC=${WS_MAX_MSGS_PER_SEC:-250}
+      # UDP-Zugang: Port (0 => aus), Obergrenze gleichzeitiger UDP-Spieler und
+      # Datagramme pro Sekunde je Quell-IP. <=0 bei den Grenzen => aus.
+      - UDP_PORT=${UDP_PORT:-47300}
+      - MAX_UDP_PLAYERS=${MAX_UDP_PLAYERS:-32}
+      - UDP_MAX_PACKETS_PER_SEC=${UDP_MAX_PACKETS_PER_SEC:-120}
       # Admin-Debug-Konsole via /admin: die Auth (Passwort) macht Caddy (basic_auth auf
       # /admin). Nur auf true setzen, WENN Caddy /admin schützt - dann setzt /admin ein
       # Admin-Cookie, das die /ws-Verbindung als Admin ausweist. Default false => es wird

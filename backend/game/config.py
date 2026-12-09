@@ -171,3 +171,19 @@ BOT_HARD_REACT_TICKS: Final[int] = 1
 
 # Auswahlgewichte (easy, medium, hard), mit denen ein neuer Bot sein Profil zieht.
 BOT_SKILL_WEIGHTS: Final[tuple[int, int, int]] = (2, 3, 2)
+
+# --- UDP-Zugang für Mikrocontroller-Clients (siehe docs/udp-protocol.md) ---
+# Mindestabstand (Welteinheiten) zwischen zwei übertragenen Körperpunkten einer Schlange.
+UDP_BODY_STEP: Final[float] = 10.0
+# Höchstzahl Datagramme je Tick und Spieler; was danach nicht passt, entfällt
+# (am weitesten vom Sichtzentrum entfernte Schlangen/Futter zuerst).
+UDP_MAX_STATE_PARTS: Final[int] = 4
+# Einträge der Rangliste im Zustand.
+UDP_LEADERBOARD_SIZE: Final[int] = 5
+# Ohne Datagramm so lange (Sekunden) -> Spieler verlässt die Runde.
+UDP_TIMEOUT_SECONDS: Final[float] = 5.0
+# Gültigkeit eines Beitritts-Tokens aus der CHALLENGE (Sekunden).
+UDP_TOKEN_TTL_SECONDS: Final[float] = 10.0
+# Erlaubter Bereich für die vom Client gemeldete Sichtgröße (Welteinheiten).
+UDP_VIEW_MIN: Final[int] = 100
+UDP_VIEW_MAX: Final[int] = 2000

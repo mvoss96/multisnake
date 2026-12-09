@@ -34,6 +34,7 @@ from game.protocol import (
     parse_client_message,
     welcome_message,
 )
+from udp_server import UdpServer, open_socket
 
 game_room = GameRoom(config)
 connections: dict[str, WebSocket] = {}  # player_id -> WebSocket
@@ -78,6 +79,14 @@ MAX_WS_CONNECTIONS = int(os.environ.get("MAX_WS_CONNECTIONS", "100"))
 # (Richtung/Dash) liegen weit darunter; ein Flood-Loop wird getrennt. <=0 => aus.
 WS_MAX_MSGS_PER_SEC = int(os.environ.get("WS_MAX_MSGS_PER_SEC", "250"))
 
+# UDP-Zugang für Mikrocontroller-Clients (docs/udp-protocol.md). Port 0 => aus.
+UDP_PORT = int(os.environ.get("UDP_PORT", "47300"))
+# Obergrenze gleichzeitiger UDP-Spieler und Datagramm-Rate je Quell-IP. <=0 => unbegrenzt.
+MAX_UDP_PLAYERS = int(os.environ.get("MAX_UDP_PLAYERS", "32"))
+UDP_MAX_PACKETS_PER_SEC = int(os.environ.get("UDP_MAX_PACKETS_PER_SEC", "120"))
+# Läuft erst nach dem Start (lifespan); None in Tests und bei UDP_PORT=0.
+udp_server: UdpServer | None = None
+
 
 def _origin_allowed(origin: str | None) -> bool:
     # Kein Origin (Nicht-Browser-Client) ist kein CSWSH-Vektor -> erlaubt.
@@ -109,6 +118,10 @@ async def broadcast_tick() -> None:
         if isinstance(res, Exception):
             connections.pop(player_id, None)
             game_room.remove_player(player_id)
+
+    if udp_server is not None:
+        udp_server.on_game_over(game_over_events)
+        udp_server.send_states(time.monotonic())
 
     for player_id, score in game_over_events:
         target_ws = connections.get(player_id)
@@ -142,8 +155,18 @@ async def game_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    global udp_server
+    transport = None
+    if UDP_PORT > 0:
+        server = UdpServer(game_room, MAX_UDP_PLAYERS, UDP_MAX_PACKETS_PER_SEC)
+        transport, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+            lambda: server, sock=open_socket(UDP_PORT)
+        )
+        udp_server = server
     asyncio.create_task(game_loop())
     yield
+    if transport is not None:
+        transport.close()
 
 
 app = FastAPI(lifespan=lifespan)
